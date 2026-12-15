@@ -57,7 +57,7 @@ export async function finalizeRegistration({ admin, email, firstName, lastName, 
 
     const paragraphs = [
       "Membership Application",
-      "Living Light Health– A non-sectarian, non-denominational Private Ministerial Association",
+      "Living Light Health - A non-sectarian, non-denominational Private Ministerial Association",
       "By joining Living Light Health, a Private Membership Association and/or any website or Social Media Group started by, created by, maintained, or organized by the Association, I agree to the terms and conditions of Living Light Health, a Private Membership Association, Agreement as follows.",
       "This Association of members declares that our objective is to allow the Private Membership Association founders and all Private Membership Association members with a platform in which to conduct all manner of private business with the Association and with other Associations and Association members, keeping all business in the private domain and utilizing the protections guaranteed by the Universal Declaration of Human Rights (UDHR), the Constitution to conduct business in private and to provide a platform for members to conduct business in the private domain under all protections acknowledged and guaranteed by the Constitution of the UNITED STATES, and any previous protections guaranteed.",
       "We believe that the Holy Scriptures, the Universal Declaration of Human Rights (UDHR), the Constitution of the United States of America, the various constitutions of the several states of the union, and the Charter of Rights of Canada guarantees our members the rights of absolute freedom of religion, free speech, petition, assembly, and the right to gather together for the lawful purpose of helping one another in asserting our rights protected by those Constitutions, Charter and Statutes, in addition to the rights to be free from unreasonable search and seizure, the right to not incriminate ourselves, and the right to freely exercise all other unalienable rights as granted by our creator, our almighty God and guaranteed by those Constitutions, Charter, and Statutes. WE HEREBY Declare that we are exercising our right of \"freedom of association\" as guaranteed by the Universal Declaration of Human Rights (UDHR), the U.S. Constitution and equivalent provisions of the various State Constitutions, as well as the Charter of Rights of Canada. This means that our Association activities are restricted to the private domain only and outside of the jurisdiction of government entities, agencies, officers, agents, contractors, and other representatives as provided by law.",
@@ -87,10 +87,32 @@ export async function finalizeRegistration({ admin, email, firstName, lastName, 
     currentPage.drawText('Signature:', { x: 50, y: currentY, size: 14, font: boldFont, color: rgb(0, 0, 0) });
 
     if (signature) {
-      const isPng = signature.startsWith("data:image/png");
-      const base64Data = signature.replace(/^data:image\/(png|jpeg|webp);base64,/, "");
-      const imageBytes = Buffer.from(base64Data, 'base64');
-      const embeddedImage = isPng ? await pdfDoc.embedPng(imageBytes) : await pdfDoc.embedJpg(imageBytes);
+      const cleanedSignature = String(signature).trim();
+      const base64Data = cleanedSignature.replace(/^data:image\/[^;]+;base64,/i, "").replace(/\s+/g, "");
+      const imageBytes = Buffer.from(base64Data, "base64");
+
+      if (imageBytes.length < 4) {
+        throw new Error(`Invalid signature image data (length=${imageBytes.length}).`);
+      }
+
+      const isPngBytes =
+        imageBytes[0] === 0x89 &&
+        imageBytes[1] === 0x50 &&
+        imageBytes[2] === 0x4e &&
+        imageBytes[3] === 0x47;
+      const isJpgBytes = imageBytes[0] === 0xff && imageBytes[1] === 0xd8;
+
+      let embeddedImage;
+      if (isPngBytes) {
+        embeddedImage = await pdfDoc.embedPng(imageBytes);
+      } else if (isJpgBytes) {
+        embeddedImage = await pdfDoc.embedJpg(imageBytes);
+      } else {
+        throw new Error(
+          `Unsupported signature image format (prefix="${cleanedSignature.slice(0, 32)}", firstBytes=${imageBytes.subarray(0, 4).toString("hex")}).`
+        );
+      }
+
       const imgDims = embeddedImage.scale(0.5);
 
       currentPage.drawRectangle({
@@ -125,8 +147,12 @@ export async function finalizeRegistration({ admin, email, firstName, lastName, 
 
     pdfBytes = await pdfDoc.save();
   } catch (pdfErr) {
-    console.error("PDF generation failed:", pdfErr);
-    throw new Error("Failed to generate agreement PDF.");
+    console.error("PDF generation failed:", pdfErr, {
+      hasSignature: Boolean(signature),
+      signaturePrefix: signature ? String(signature).slice(0, 40) : null,
+      signatureLength: signature ? String(signature).length : 0,
+    });
+    throw new Error(`Failed to generate agreement PDF: ${pdfErr.message}`);
   }
 
   // 2. Upload to Shopify Staged Uploads
