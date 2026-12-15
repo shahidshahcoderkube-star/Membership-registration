@@ -42,6 +42,8 @@ document.addEventListener("DOMContentLoaded", function () {
                 window.location.href = `${n}/facebook/login?shop=${encodeURIComponent(t)}&return_to=${encodeURIComponent(o)}`;
             });
     }
+    const otpInput = document.getElementById("membership-otp-code");
+    otpInput && (otpInput.value = "");
     const i = new URLSearchParams(window.location.search),
         r = i.get("oauth_token");
     r &&
@@ -59,8 +61,10 @@ function a() {
         t = document.getElementById("membership-signature-pad");
     e && e.reset(), ctx && t && ctx.clearRect(0, 0, t.width, t.height), (signaturePadActive = !1);
     const n = document.getElementById("membership-signature-data");
-    n && (n.value = ""),
-        document.body.removeAttribute("data-oauth-token"),
+    n && (n.value = "");
+    const otpInput = document.getElementById("membership-otp-code");
+    otpInput && (otpInput.value = "");
+    document.body.removeAttribute("data-oauth-token"),
         ["membership-firstName", "membership-lastName", "membership-email"].forEach((e) => {
             const t = document.getElementById(e);
             t && ((t.readOnly = !1), (t.value = ""));
@@ -182,6 +186,7 @@ async function handleRegistrationSubmit(e) {
         if (d.success) {
             if (d.redirect) return void (window.location.href = d.redirect);
             (currentEmail = a),
+                (document.getElementById("membership-otp-code").value = ""),
                 document.getElementById("membership-reg-form").classList.add("hidden"),
                 document.getElementById("membership-otp-verification-container").classList.remove("hidden"),
                 c(d.message || "Verification code sent successfully!"),

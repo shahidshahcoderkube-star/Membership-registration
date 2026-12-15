@@ -66,10 +66,10 @@
 
     <p id="membership-timer-display" class="timer-display">Resend available in: <span id="membership-countdown">60</span>s</p>
 
-    <form id="membership-otp-form" onsubmit="handleOtpSubmit(event)">
+    <form id="membership-otp-form" autocomplete="off" onsubmit="handleOtpSubmit(event)">
       <div class="form-group">
         <label for="membership-otp-code">Enter 6-Digit OTP</label>
-        <input type="text" id="membership-otp-code" name="otp-code" maxlength="6" pattern="\d{6}" placeholder="000000">
+        <input type="text" id="membership-otp-code" name="otp-code" maxlength="6" pattern="\d{6}" placeholder="000000" value="" autocomplete="off">
         <span class="error-message" id="membership-error-otp"></span>
       </div>
       <button type="submit" class="btn-submit" id="membership-verify-otp-btn">Verify OTP</button>
