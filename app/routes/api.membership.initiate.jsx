@@ -194,10 +194,16 @@ export const action = async ({ request }) => {
         return Response.json({ success: false, message: "Server configuration error: Missing email credentials." }, { status: 500 });
       }
     } catch (emailError) {
-      console.error("❌ Nodemailer failed:", emailError.message);
-      
-      // Check if the error was caused by our 5-second timeout
-      if (emailError.code === 'ETIMEDOUT' || emailError.message.includes('timeout')) {
+      console.error("❌ Nodemailer failed:", {
+        message: emailError.message,
+        code: emailError.code,
+        command: emailError.command,
+        responseCode: emailError.responseCode,
+        response: emailError.response,
+      });
+
+      // Check if the error was caused by our timeout
+      if (emailError.code === 'ETIMEDOUT' || emailError.message.toLowerCase().includes('timeout')) {
         return Response.json({ success: false, message: "Email service is busy. Please try again in a minute." }, { status: 504 });
       }
       
