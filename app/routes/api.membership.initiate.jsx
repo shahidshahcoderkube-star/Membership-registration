@@ -1,5 +1,5 @@
 import { redirect } from "react-router";
-import { createSmtpTransporter } from "../services/mailer.server";
+import { sendEmail } from "../services/mailer.server";
 
 // Simple helper to generate a random 6-digit number
 const generateOTP = () => Math.floor(100000 + Math.random() * 900000).toString();
@@ -155,8 +155,6 @@ export const action = async ({ request }) => {
     });
 
     // 5. Send Email Securely
-    const transporter = createSmtpTransporter();
-
     const htmlTemplate = `
       <div style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 10px;">
         <div style="text-align: center; margin-bottom: 30px;">
@@ -186,15 +184,14 @@ export const action = async ({ request }) => {
     };
 
     try {
-      if (process.env.SMTP_USER && process.env.SMTP_PASS) {
-        await transporter.sendMail(mailOptions);
-        console.log(`✅ SUCCESS: OTP [${otpCode}] sent to ${email}`);
-      } else {
-        console.warn(`⚠️ WARNING: SMTP credentials missing in .env! Cannot send email. Code: ${otpCode}`);
+      await sendEmail(mailOptions);
+      console.log(`✅ SUCCESS: OTP [${otpCode}] sent to ${email}`);
+    } catch (emailError) {
+      if (emailError.code === "MISSING_CREDENTIALS") {
+        console.warn(`⚠️ WARNING: Email credentials missing in .env! Cannot send email. Code: ${otpCode}`);
         return Response.json({ success: false, message: "Server configuration error: Missing email credentials." }, { status: 500 });
       }
-    } catch (emailError) {
-      console.error("❌ Nodemailer failed:", {
+      console.error("❌ Email send failed:", {
         message: emailError.message,
         code: emailError.code,
         command: emailError.command,
@@ -203,7 +200,7 @@ export const action = async ({ request }) => {
       });
 
       // Check if the error was caused by our timeout
-      if (emailError.code === 'ETIMEDOUT' || emailError.message.toLowerCase().includes('timeout')) {
+      if (emailError.code === 'ETIMEDOUT' || emailError.name === 'TimeoutError' || emailError.message.toLowerCase().includes('timeout')) {
         return Response.json({ success: false, message: "Email service is busy. Please try again in a minute." }, { status: 504 });
       }
       

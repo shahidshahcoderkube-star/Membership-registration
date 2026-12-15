@@ -1,4 +1,4 @@
-import { createSmtpTransporter } from "../services/mailer.server";
+import { sendEmail } from "../services/mailer.server";
 
 const generateOTP = () => Math.floor(100000 + Math.random() * 900000).toString();
 
@@ -55,8 +55,6 @@ export const action = async ({ request }) => {
     });
 
     // 3. Resend the Email
-    const transporter = createSmtpTransporter();
-
     const htmlTemplate = `
       <div style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 10px;">
         <div style="text-align: center; margin-bottom: 30px;">
@@ -86,14 +84,14 @@ export const action = async ({ request }) => {
     };
 
     try {
-      if (process.env.SMTP_USER && process.env.SMTP_PASS) {
-        await transporter.sendMail(mailOptions);
-      } else {
-        console.warn(`WARNING: Missing SMTP credentials. Resent OTP is ${newOtpCode}`);
-      }
+      await sendEmail(mailOptions);
     } catch (emailError) {
-      console.error("Nodemailer completely failed:", emailError);
-      return Response.json({ success: false, message: "Failed to send email. Check Nodemailer config." }, { status: 500 });
+      if (emailError.code === "MISSING_CREDENTIALS") {
+        console.warn(`WARNING: Missing email credentials. Resent OTP is ${newOtpCode}`);
+      } else {
+        console.error("Email resend failed:", emailError);
+        return Response.json({ success: false, message: "Failed to send email. Check email config." }, { status: 500 });
+      }
     }
 
     // 4. Respond with success
