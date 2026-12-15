@@ -1,5 +1,5 @@
 import { redirect } from "react-router";
-import nodemailer from "nodemailer";
+import { createSmtpTransporter } from "../services/mailer.server";
 
 // Simple helper to generate a random 6-digit number
 const generateOTP = () => Math.floor(100000 + Math.random() * 900000).toString();
@@ -155,13 +155,7 @@ export const action = async ({ request }) => {
     });
 
     // 5. Send Email Securely
-    const transporter = nodemailer.createTransport({
-      service: "gmail",
-      auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
-      connectionTimeout: 5000, // 5 seconds strict timeout
-      greetingTimeout: 5000,
-      socketTimeout: 5000,
-    });
+    const transporter = createSmtpTransporter();
 
     const htmlTemplate = `
       <div style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 10px;">

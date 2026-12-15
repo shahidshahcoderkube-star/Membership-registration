@@ -1,4 +1,4 @@
-import nodemailer from "nodemailer";
+import { createSmtpTransporter } from "../services/mailer.server";
 
 const generateOTP = () => Math.floor(100000 + Math.random() * 900000).toString();
 
@@ -55,13 +55,7 @@ export const action = async ({ request }) => {
     });
 
     // 3. Resend the Email
-    const transporter = nodemailer.createTransport({
-      service: "gmail",
-      auth: {
-        user: process.env.SMTP_USER,
-        pass: process.env.SMTP_PASS,
-      },
-    });
+    const transporter = createSmtpTransporter();
 
     const htmlTemplate = `
       <div style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 10px;">
