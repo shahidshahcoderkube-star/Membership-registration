@@ -89,7 +89,9 @@ export async function finalizeRegistration({ admin, email, firstName, lastName, 
     if (signature) {
       const cleanedSignature = String(signature).trim();
       const base64Data = cleanedSignature.replace(/^data:image\/[^;]+;base64,/i, "").replace(/\s+/g, "");
-      const imageBytes = Buffer.from(base64Data, "base64");
+      // Copy out of Node's pooled Buffer slab so pdf-lib's `new DataView(imageData.buffer)`
+      // reads from byteOffset 0 instead of arbitrary pool memory.
+      const imageBytes = Uint8Array.from(Buffer.from(base64Data, "base64"));
 
       if (imageBytes.length < 4) {
         throw new Error(`Invalid signature image data (length=${imageBytes.length}).`);
@@ -109,7 +111,7 @@ export async function finalizeRegistration({ admin, email, firstName, lastName, 
         embeddedImage = await pdfDoc.embedJpg(imageBytes);
       } else {
         throw new Error(
-          `Unsupported signature image format (prefix="${cleanedSignature.slice(0, 32)}", firstBytes=${imageBytes.subarray(0, 4).toString("hex")}).`
+          `Unsupported signature image format (prefix="${cleanedSignature.slice(0, 32)}", firstBytes=${Buffer.from(imageBytes.subarray(0, 4)).toString("hex")}).`
         );
       }
 
